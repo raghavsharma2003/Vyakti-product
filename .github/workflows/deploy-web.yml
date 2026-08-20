@@ -1,0 +1,123 @@
+# The website must never lag behind the branch.
+#
+# It used to: deploys were manual, so the live site was whatever someone last
+# remembered to push out. On 2026-08-11 production was found serving a build
+# from two commits earlier, with the API older still — and nothing reported it,
+# because a stale deploy looks exactly like a working one.
+#
+# This runs the same deploy a human would, on every push, so "deployed" stops
+# being a thing anyone has to remember.
+#
+# NEEDS ONE SECRET: VERCEL_TOKEN (Settings → Secrets → Actions). Without it the
+# job fails loudly rather than skipping quietly — a deploy workflow that
+# silently does nothing is worse than no workflow, because it looks like cover.
+name: Deploy web
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+# A newer push makes an in-flight deploy pointless. Cancel it rather than
+# racing: two deploys landing out of order would leave the OLDER one live.
+concurrency:
+  group: deploy-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Visible without being a false alarm. The first version of this FAILED when
+  # VERCEL_TOKEN was missing, on the reasoning that a deploy workflow which
+  # silently does nothing reads as cover. That reasoning was right and the
+  # implementation was wrong: it went red on EVERY push, and a check that is
+  # always red is a check nobody reads — which would hide the real deploy
+  # failure it exists to catch. An annotation says it once per run, loudly, and
+  # leaves red meaning "something broke".
+  #
+  # It also carries the answer for the deploy job, because `secrets` is NOT a
+  # context GitHub evaluates in a job-level `if:` — see the block below.
+  configured:
+    runs-on: ubuntu-latest
+    outputs:
+      # Safe to expose: this is the BOOLEAN of a comparison, never the token.
+      # GitHub would redact a secret's value from an output; "true"/"false"
+      # carries only whether one is set, which is the thing we need to branch on
+      # and the thing the annotation already says out loud.
+      has_token: ${{ steps.check.outputs.has_token }}
+    steps:
+      - name: Report whether deploys are configured
+        id: check
+        env:
+          HAS_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
+        run: |
+          echo "has_token=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::warning title=Deploys are not configured::VERCEL_TOKEN is not set, so the site is NOT being deployed automatically and will lag the branch. Add it in Settings → Secrets → Actions."
+          else
+            echo "deploys configured"
+          fi
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: configured
+    # Skipped (grey), not failed (red), when the token is absent.
+    #
+    # This CANNOT read `secrets` directly. GitHub does not evaluate the secrets
+    # context in a job-level `if:`, and the failure mode is not a skipped job or
+    # a warning — the whole WORKFLOW FILE becomes invalid and the run dies at
+    # startup with ZERO jobs. It did, on every push from 2026-08-11 to
+    # 2026-08-20: 15 consecutive red runs, each finishing in the same second it
+    # started, `total_jobs: 0`. So the site stopped auto-deploying and the
+    # annotation job above — the thing that was supposed to SAY so — never ran
+    # either, because a startup failure takes the whole file down with it.
+    #
+    # The irony is the point: the comment above `configured` is about a check
+    # that is always red being a check nobody reads. This check then went always
+    # red for nine days for a different reason, and nobody read it.
+    if: needs.configured.outputs.has_token == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The same gates the APK build runs. A green site with a red typecheck is
+      # how a broken build reaches production without anyone noticing.
+      - run: npm ci
+      - run: npx tsc -b
+      - run: node scripts/check-prompt-budget.mjs
+      - run: node scripts/context.mjs --check
+
+      # api/_config.js holds every key and is gitignored, so CI does not have
+      # it. It is reconstructed here from secrets and never written to a log.
+      # A deploy without it returns 500 on every API route.
+      - name: Reconstruct api/_config.js
+        env:
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          GOOGLE_KEY: ${{ secrets.GOOGLE_KEY }}
+          GOOGLE_KEYS: ${{ secrets.GOOGLE_KEYS }}
+          GOOGLE_PAID_KEY: ${{ secrets.GOOGLE_PAID_KEY }}
+          NEON_URL: ${{ secrets.NEON_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          AZURE_KEY: ${{ secrets.AZURE_KEY }}
+          # the Telegram surface (api/tg.js) — WEBHOOK_SECRET is what
+          # authenticates the webhook; without it api/tg.js refuses every update
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          TELEGRAM_BOT_USERNAME: ${{ secrets.TELEGRAM_BOT_USERNAME }}
+          AZURE_ENDPOINT: ${{ secrets.AZURE_ENDPOINT }}
+        run: node scripts/write-config.mjs
+
+      - name: Deploy to production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        # --archive=tgz: a plain upload of this tree (photos included) has
+        # failed with "fetch failed" mid-transfer; the tarball path is what
+        # actually completes.
+        run: npx --yes vercel@latest deploy --prod --yes --archive=tgz
+
+      # Deployed is not the same as serving the new code. Vercel reports READY
+      # for a build whose functions still 500, so assert the live site answers.
+      - name: Verify production is actually serving
+        run: node scripts/verify-deploy.mjs

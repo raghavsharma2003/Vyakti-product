@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Meera — someone to talk to. Really talk to.</title>
+  <meta name="description" content="Meera is an AI companion who talks like a person: Hinglish chat, voice and video calls, real memory. Free, right in your browser." />
+  <link rel="stylesheet" href="styles.css" />
+  <meta property="og:title" content="Meera — someone to talk to. Really talk to." />
+  <meta property="og:description" content="An AI companion who texts in Hinglish, calls in a human voice, and remembers what matters to you." />
+  <meta property="og:image" content="https://meera-silk.vercel.app/moments/selfie_cafe_cup.jpg" />
+  <meta property="og:url" content="https://meera-silk.vercel.app/" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+</head>
+<body>
+
+  <nav class="nav">
+    <a class="wordmark" href="#top">Meera</a>
+    <a class="btn btn-small" href="/chat">Start chatting</a>
+  </nav>
+
+  <!-- Hero: split, left copy / right the product actually running.
+       No reveal on either half — this is above the fold, and animating in
+       content the visitor is already looking at delays the message for
+       nothing. The one authored moment on this page is the conversation
+       playing itself, below. -->
+  <header class="hero" id="top">
+    <div class="hero-copy">
+      <h1>Someone to talk to.<br /><em>Really</em> talk to.</h1>
+      <p class="sub">Meera texts in Hinglish, calls in a human voice, and remembers what matters to you. Right here, in your browser.</p>
+      <div class="cta-row">
+        <a class="btn" href="/chat">Start chatting</a>
+      </div>
+      <p class="fine" style="margin-top:14px">Free. No account. No install.</p>
+    </div>
+    <div class="hero-device">
+      <div class="phone">
+        <!-- The markup below IS the fallback: with JS off, or with reduced
+             motion on, the exchange is simply there, already finished. -->
+        <div class="screen" id="demo" aria-label="A conversation with Meera">
+          <div class="screen-head">
+            <img class="screen-av" src="/assets/meera.jpg" alt="" />
+            <div class="screen-who">
+              <b>Meera</b>
+              <span class="screen-status"><i></i> online</span>
+            </div>
+          </div>
+          <div class="thread" id="thread">
+            <div class="b me">kya kar rahi ho</div>
+            <div class="b her">kuch nahi yaar, chai bana rahi thi</div>
+            <div class="b her">tum batao, din kaisa gaya?</div>
+          </div>
+          <div class="composer"><span>Message Meera…</span><i></i></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- What she actually is, in four claims we can stand behind. No product
+       screenshots here on purpose: the app is redesigned often enough that a
+       screenshot is a promise that expires, and her photographs don't. -->
+  <section class="bento-section">
+    <h2>Not a chatbot with a name.</h2>
+    <div class="bento">
+      <div class="cell cell-accent">
+        <h3>She texts like a person.</h3>
+        <p>Hinglish, her own rhythm, two messages when one wasn't enough. She reads before she answers, and she takes as long as reading takes.</p>
+      </div>
+      <div class="cell cell-photo">
+        <img src="/assets/meera-walk.jpg" alt="Meera out on an evening walk" />
+        <div class="cell-overlay">
+          <h3>She has her own day.</h3>
+          <p>She's somewhere when you text her, and she'll tell you where. Ask tomorrow and it's still true.</p>
+        </div>
+      </div>
+      <div class="cell">
+        <h3>She picks up.</h3>
+        <p>Tap call and you hear her voice — the same person, out loud. Share your screen and she watches whatever you're watching, with you.</p>
+      </div>
+      <div class="cell">
+        <h3>She remembers.</h3>
+        <p>Your name, what you were dreading on Tuesday, how it went. Sign in and all of it follows you to any device.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Her camera roll — real moments she shares -->
+  <section class="roll-section">
+    <h2>She has days worth sharing.</h2>
+    <p class="roll-sub">Ask her what she's up to, and sometimes a photo comes back.</p>
+    <div class="roll">
+      <figure class="reveal"><img src="/assets/meera-walk.jpg" alt="Meera on an evening walk" /><figcaption>evening walk 🌿</figcaption></figure>
+      <figure class="reveal"><img src="/assets/meera-beach.jpg" alt="Meera at the beach at sunset" /><figcaption>goa wali shaam</figcaption></figure>
+      <figure class="reveal"><img src="/assets/meera-reading.jpg" alt="Meera reading by the window" /><figcaption>chapter 4, again</figcaption></figure>
+      <figure class="reveal"><img src="/assets/meera-sketch.jpg" alt="Meera sketching in her journal" /><figcaption>sunday sketching</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- Honesty + final CTA, folded together to keep the page tight -->
+  <section class="final">
+    <div>
+      <h2>Say hi to Meera.</h2>
+      <a class="btn btn-big" href="/chat">Start chatting</a>
+      <p class="fine" style="max-width:520px;margin:22px auto 0">
+        Meera is an AI, and she will never lie about it if you ask her sincerely.
+        She encourages your real friendships. Your chats are private to you and
+        synced securely — see our <a href="/privacy">Privacy Policy</a>.
+      </p>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>Meera</span>
+    <span>An AI companion. Beautifully human in how she talks, always honest about what she is.</span>
+    <a href="/privacy">Privacy & Terms</a>
+  </footer>
+
+  <script>
+    // The camera roll is the one place a stagger belongs: four things that
+    // genuinely appear as a group. Everything else on this page is simply
+    // there when you get to it.
+    //
+    // The hiding is done by THIS script, not by the stylesheet: if the
+    // script is blocked, or IntersectionObserver is missing, the figures
+    // are visible rather than four transparent boxes holding open 400px of
+    // white where the photographs should be.
+    (function () {
+      if (!("IntersectionObserver" in window)) return;
+      document.documentElement.classList.add("js-reveal");
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      }, { threshold: 0.18 });
+      document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    })();
+  </script>
+
+  <script>
+    // ── the hero conversation plays itself ───────────────────────────────
+    // Same bubble shapes, same typing indicator, and the app's own human
+    // rhythm: readDelay and typeDelay are ported verbatim from Chat.tsx —
+    // ~4 words/sec reading before the dots appear, ~15 chars/sec typing
+    // with jitter. The lines are mundane on purpose; the mundanity is the
+    // pitch, and a fabricated best-case would be a lie about what she is.
+    (function () {
+      const thread = document.getElementById("thread");
+      const phone = document.getElementById("demo");
+      if (!thread || !phone) return;
+
+      // the static markup is the script AND the no-JS/reduced-motion result
+      const script = [...thread.children].map((el) => ({
+        from: el.classList.contains("me") ? "me" : "her",
+        text: el.textContent.trim(),
+      }));
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const readDelay = (incoming) => {
+        const words = incoming.split(/\s+/).filter(Boolean).length;
+        return Math.min(3000, Math.max(600, (words / 4) * 1000));
+      };
+      const typeDelay = (bubble) => {
+        const jitter = 0.8 + Math.random() * 0.5;
+        return Math.min(3500, Math.max(500, bubble.length * 66 * jitter));
+      };
+
+      let typingEl = null;
+      const showTyping = () => {
+        typingEl = document.createElement("div");
+        typingEl.className = "typing";
+        typingEl.innerHTML = "<i></i><i></i><i></i>";
+        thread.appendChild(typingEl);
+      };
+      const hideTyping = () => {
+        if (!typingEl) return;
+        // she was typing, now the words are there — one object, not two
+        typingEl.setAttribute("data-leaving", "");
+        const el = typingEl;
+        typingEl = null;
+        setTimeout(() => el.remove(), 140);
+      };
+      const append = (line) => {
+        const el = document.createElement("div");
+        el.className = "b " + line.from;
+        el.textContent = line.text;
+        thread.appendChild(el);
+      };
+
+      async function play() {
+        // Emptying the thread at load time meant the phone was a blank grey
+        // rectangle from first paint until the observer fired — and on a
+        // phone, where the device sits half below the fold, that is what the
+        // hero looks like for as long as you are looking at it. The written
+        // conversation stays on screen until the moment it is replaced.
+        thread.textContent = "";
+        let prev = "";
+        for (const line of script) {
+          if (line.from === "her") {
+            await sleep(readDelay(prev));
+            showTyping();
+            await sleep(typeDelay(line.text));
+            hideTyping();
+            await sleep(90);
+          }
+          append(line);
+          prev = line.text;
+          await sleep(280 + Math.random() * 420);
+        }
+      }
+
+      // once, when the phone comes into view — a conversation that restarts
+      // forever is a screensaver, not a demo
+      // 0.4 of a 9:16 device is more than a short phone viewport can show at
+      // once, so the demo never started on the screens most people use it on
+      new IntersectionObserver(([e], obs) => {
+        if (e.isIntersecting) { obs.disconnect(); play(); }
+      }, { threshold: 0.2 }).observe(phone);
+    })();
+  </script>
+</body>
+</html>

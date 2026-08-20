@@ -1,0 +1,144 @@
+# Nightly finalize — SPEC §4.1, §11 (M3 exit gate: "GH-Actions cron").
+#
+# 03:30 IST = 22:00 UTC the previous calendar day (same arithmetic as
+# culture.yml's own comment: subtract 5:30, wrap the day). Chosen to land
+# after the day's activity has quieted (FINALIZE_QUIET_MS in
+# api/consolidate.js only picks up episodes idle 30+ minutes) and before
+# the next Indian morning.
+#
+# Runs `node api/consolidate.js` DIRECTLY on the runner rather than curling
+# a deployed endpoint (culture.yml's pattern) — a Vercel serverless function
+# has a hard execution ceiling that a per-person LLM-derivation batch can
+# realistically exceed, and §4.3's own arithmetic assumes the batch runs
+# off Vercel's clock. That is why this workflow needs the SAME
+# secrets-reconstructed api/_config.js deploy-web.yml builds (mirrored
+# below) rather than culture.yml's zero-secrets curl.
+#
+# GH Actions minutes are a budget (context: api/_gkeys.js's daily-budget
+# discipline, applied here to compute instead of API quota). §4.3 prices
+# this at <20 min/night even at 1,000 DAU; today's real user count is far
+# below that, so the ceiling below is generous headroom, not a measured
+# need.
+#
+# Failure posture DIFFERS from culture.yml on purpose: a finalize run that
+# HALTS (entailment refutation >2%, api/consolidate.js's own halt) must go
+# RED, loudly — that halt is this repo's "page the owner" mechanism (SPEC
+# §4.2 layer 3), not a degrade-quietly case like a missed culture refresh.
+# A late pass costs nothing (episode_id stays null, picked up next run,
+# §12 failure mode 7: "a missed pass is late, never lost"); a silenced halt
+# would cost the citation law's only alarm.
+name: consolidate
+
+on:
+  schedule:
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "max persons to process this run"
+        default: "25"
+      dry_run:
+        description: "true = derive and report, write nothing"
+        default: "false"
+
+concurrency:
+  group: consolidate
+  cancel-in-progress: false # never abandon a run mid-write; let it finish or fail
+
+jobs:
+  finalize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # api/_config.js is gitignored; every workflow that touches the live
+      # database or a paid model reconstructs it from secrets the same way
+      # (deploy-web.yml is the precedent this mirrors).
+      - name: Reconstruct api/_config.js
+        env:
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          GOOGLE_KEY: ${{ secrets.GOOGLE_KEY }}
+          GOOGLE_KEYS: ${{ secrets.GOOGLE_KEYS }}
+          GOOGLE_PAID_KEY: ${{ secrets.GOOGLE_PAID_KEY }}
+          NEON_URL: ${{ secrets.NEON_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          AZURE_KEY: ${{ secrets.AZURE_KEY }}
+          # the Telegram surface (api/tg.js) — WEBHOOK_SECRET is what
+          # authenticates the webhook; without it api/tg.js refuses every update
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          TELEGRAM_BOT_USERNAME: ${{ secrets.TELEGRAM_BOT_USERNAME }}
+          AZURE_ENDPOINT: ${{ secrets.AZURE_ENDPOINT }}
+        run: node scripts/write-config.mjs
+
+      # write-config.mjs itself refuses (exit 1, loudly) when OPENROUTER_KEY
+      # or NEON_URL is missing — no separate check needed here.
+
+      - name: Nightly finalize
+        run: |
+          node api/consolidate.js \
+            --limit "${{ github.event.inputs.limit || '25' }}" \
+            ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+
+      # WS-INTEGRATE seam 4: honorific rel-events + derived-dims refresh
+      # (SPEC §13 — the WS-RELSTATE-dependent step this workstream's own
+      # OUT-OF-SCOPE comment named). Deliberately AFTER finalize (needs
+      # today's newly-finalized episodes as its evidence) and BEFORE the
+      # zero-orphan sweep (so a bad write here is caught by the SAME sweep
+      # that already covers vy_rel_event's citations, same run). Never
+      # halts the job on its own — a missed honorific pass is late, never
+      # lost, same posture as a missed finalize pass.
+      - name: Derive rel-events
+        run: node api/consolidate.js --derive-rel-events --limit "${{ github.event.inputs.limit || '25' }}"
+
+      # WS-DEPTH: the three depth writers left out of the seam-4 orchestrator
+      # above on purpose (its own SCOPE CUT comment). Same posture as the
+      # honorific step: never halts the job, a missed pass is late, never
+      # lost. Chained in this order (trust/repair -> patterns -> phrases)
+      # because pattern extraction's dedup check and phrase capture's
+      # existing-phrase check are both cheaper/more accurate after the
+      # night's rel-state has already moved.
+      - name: Derive trust/repair
+        run: node api/consolidate.js --derive-trust-repair --limit "${{ github.event.inputs.limit || '25' }}"
+
+      - name: Extract patterns
+        run: node api/consolidate.js --extract-patterns --limit "${{ github.event.inputs.limit || '25' }}"
+
+      - name: Capture phrases
+        run: node api/consolidate.js --capture-phrases --limit "${{ github.event.inputs.limit || '25' }}"
+
+      # WS-SELF (Phase E2, docs/SPEC-SELF-LAYER.md): texture, self-arc and
+      # observation decay. LAST of the derivation steps because every one of
+      # them reads rows the earlier steps wrote — put it earlier and it does
+      # not fail, it silently derives from yesterday.
+      #
+      # Same fail-soft posture as the three above: never halts the job. This
+      # one is the safest of the lot to miss — texture recomputes from a
+      # trailing window, an arc needs 42 days of evidence so one night is
+      # noise, and observation decay is idempotent by construction (a
+      # monotonic ceiling recomputed from an immutable reference, never a
+      # repeated multiply).
+      #
+      # NOTE for whoever reads this next: as of 2026-08-18 this workflow has
+      # never run on schedule. GitHub registers schedules only from the
+      # DEFAULT branch, and this file lives on a feature branch far ahead of
+      # it — see measurements `never-scheduled`. The Vercel sweep
+      # (api/consolidate-sweep.js) is what actually runs today.
+      - name: Derive self layer
+        run: node api/consolidate.js --derive-self --limit "${{ github.event.inputs.limit || '25' }}"
+
+      # Zero-orphan integrity sweep + citation discipline (SPEC §4.1.11,
+      # §4.2 layer 4) — read-only, run against the SAME database the
+      # finalize pass just wrote to, every night, not just at PR time.
+      - name: Zero-orphan sweep
+        run: node scripts/relcheck.mjs
+
+      - name: Citation discipline
+        run: node scripts/check-citations.mjs

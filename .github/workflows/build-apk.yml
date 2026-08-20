@@ -1,0 +1,38 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx tsc -b
+      # Fails the build if a system prompt outgrows the cap api/chat.js slices
+      # it at. Truncation is silent and eats the END of the prompt, which is
+      # where the crisis helplines, the AI-honesty rule and the search protocol
+      # live — it has already cost us all three once.
+      - run: node scripts/check-prompt-budget.mjs
+      # The project's memory must stay valid: a decision whose measurement was
+      # renamed, or an entry written up nowhere, is a story about the project
+      # rather than a record of it.
+      - run: node scripts/context.mjs --check
+      - run: npx vite build
+      - run: npx cap sync android
+      - run: cd android && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meera-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

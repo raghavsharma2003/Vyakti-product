@@ -1,0 +1,958 @@
+# Decisions
+
+Each entry says what was decided, why, and **what would reverse it**. A decision
+without a reversal condition outlives its reason.
+
+---
+
+## `brain-model` — her brain stays on `google/gemini-3.6-flash`
+
+Two credit-funded candidates were evaluated properly and both were declined.
+
+- **grok-4-20-non-reasoning lost 38–2** on blind, counterbalanced charm judging
+  across 48 conversations. Warmth 35–3, humour 31–2, personhood 34–4. It also
+  ran 36.1 words/turn against 20.5 (≈13.9 s spoken, worse than the 12.3 s we had
+  just cut down from), with 63% of turns ending in a question.
+- **gpt-5.6-luna tied** (17–18, p=1.00) and *won* specificity 9–25 (p=0.009),
+  but used the photo/gif/voicenote tags **zero times in 144 replies** against the
+  incumbent's 11 — a loved feature switching itself off.
+
+**The inference that matters:** an earlier reading of the luna tie suggested the
+47k persona did all the work and model choice barely affected charm. Grok
+disproved it — same prompt, same beats, same judge, 38–2. **The prompt sets a
+ceiling; the model decides how close you get.** Fast, cached, credit-funded and
+excellent at vision predicts nothing about whether she survives on it.
+
+**Reverses if:** a candidate wins or ties blind charm judging AND keeps the media
+tags AND holds ≤20.5 words/turn. Cost is not a reason — see `cost-per-turn`.
+
+---
+
+## `voice-model` — her voice stays on Gemini TTS
+
+Rejected Azure by ear despite better numbers on every measured axis. See
+`rejected.md#azure-tts`. **Reverses if:** a candidate is judged by ear to sound
+like an Indian woman in her twenties, tested on her real register lines.
+
+---
+
+## `vision-model` — screen share should move to `grok-4-20-non-reasoning`
+
+**Recommended, not yet wired.** 0 fabrications in 32 assertions against luna's 1,
+terra's 2 and maverick's 3; reads a chat thread completely and correctly where
+both OpenAI models read a third and invented the rest; **428 ms median** against
+the incumbent's 2,136 ms (≈4 frames behind at our 600 ms cadence); **288 image
+tokens against 1,078**; credit-funded.
+
+**Conditional on `grok-quiet`:** it returned `NO_COMMENT` on 15 of 16 frames.
+That is our directive's gate, not model reticence — but when pushed to engage it
+fabricated on a small probe. Retune the directive, then re-measure fabrication.
+Do not ship on n=6.
+
+**Reverses if:** engagement cannot be raised without fabrication rising with it.
+
+---
+
+## `extract-model` — memory extraction uses `grok-4-1-fast-reasoning` (live)
+
+Deciding what is worth remembering, and which of two contradictory things is now
+true, is judgement work — and nobody waits on it, so the +3.3–4.6 s that
+disqualifies reasoning for speech costs nothing. Azure first (credits, better
+model), OpenRouter as fallback: a bad Azure minute must cost a slower
+extraction, never a lost memory. Azure returned `DeploymentNotFound` on 7.5% of
+40 calls in a separate battery, so the fallback is a measured need.
+
+**Reverses if:** extraction quality measurably drops, or the fallback proves
+unreliable under real load.
+
+---
+
+## `reasoning-live` — reasoning is banned from her live replies
+
+See `reasoning-split`. Three grounds: +3.3–4.6 s to first spoken token; the
+failure concentrates on heavy beats where duty of care is highest; and helpline
+over-triggering at 16.7% vs 0%, once immediately before the user clarified he
+was not talking about self-harm.
+
+**Beat-routing was considered and rejected:** you must classify *before*
+generating, and a misclassification puts reasoning on the crisis turn — exactly
+the case being routed away from.
+
+**Much of the light-beat gain is promptable anyway** — the baselines ask 1.67
+questions/turn against a stated one-in-three ceiling and write 29-word bubbles
+in a 15-word lane. Fixing that captures the gain at zero latency.
+
+**Reverses if:** first-token latency with reasoning drops under ~1 s AND the
+heavy-beat regression is shown to be fixed.
+
+---
+
+## `light-only` — the app is light-themed, unconditionally (2026-08-11)
+
+An OS-following dark theme shipped and was removed the same day at the owner's
+request: *"the ui should be light theme, this dark theme can be avoided. previous
+light theme was fine."*
+
+Removed rather than made a toggle, because a toggle is state that can get stuck
+and a preference the user has to find. One look, always.
+
+**Reverses if:** the owner asks for night reading. The palette below is the one
+that was built — a warm-dark room rather than an inversion, her bubble lifted
+off the ground instead of punched into it, the accent brightened to hold 5.2:1
+on the ground with a deeper one carrying white text inside the bubble. Choosing
+these was the expensive part; re-deriving them would be waste.
+
+```css
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15100f;
+    --surface: #1e1817;
+    --surface-2: #2a2321;
+    --surface-3: #362d2b;
+    --ink: #f4eeea;
+    --ink-dim: #a99e98;
+    --ink-faint: #7d726d;
+    --accent: #e0596e;
+    --accent-deep: #ef7085;
+    --accent-soft: rgba(224, 89, 110, 0.16);
+    --accent-warm: #f2895f;
+    --bubble-me: #b03a4c;   /* white on it 5.91:1 */
+    --tick-read: #a9e9ff;
+    --ok: #45c96c;
+    --danger: #ff6b5a;
+    --hairline: rgba(255, 240, 235, 0.09);
+    --hairline-strong: rgba(255, 240, 235, 0.17);
+    --scrim: rgba(0, 0, 0, 0.58);
+    --chrome: rgba(28, 22, 21, 0.82);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+    --shadow-float: 0 12px 40px -12px rgba(0, 0, 0, 0.75);
+  }
+}
+```
+
+Bring back `index.html`'s media-scoped `theme-color` pair at the same time, or
+the browser chrome sits dark above a light app.
+
+**A trap worth recording:** the first attempt COMMENTED the block out. The
+palette contains its own inline comments, and a nested `*/` closes the wrapper
+early — which left half a dark theme live in the stylesheet and passing every
+build. Commenting out CSS that contains comments does not work.
+
+## Standing constraints that shape everything
+
+- `credits-partner` — Microsoft for Startups credits cover only models **sold
+  and billed directly by Azure**. Anthropic and Hugging Face are excluded
+  outright; Meta, Mistral and Cohere are "(select models)". **With a card on
+  file, an ineligible model bills the card rather than failing.**
+- `cache-9x` — prompt caching matters ~9× more than sticker price on our
+  workload. A model 5× cheaper per token with no prefix cache costs us *more*.
+- `silent-truncation` — prompt truncation is silent and eats the END, where the
+  newest and most safety-relevant text sits. It has already cost the crisis
+  helplines once. `scripts/check-prompt-budget.mjs` is the guard.
+- `prompt-position` — a rule buried mid-brief fired 0/8; the identical rule
+  appended last fired 8/8.
+
+---
+
+## `scene-hold-800` — the landing hold is capped at 800 ms, not 4000 (2026-08-11)
+
+The hold before she reacts to a settled screen is `HOLD_MULTIPLIER x that
+person's own landing rhythm`, bounded by `HOLD_REPLACE_MAX`. At 4000 the bound
+did not bind, so **the slower someone moved between screens the longer she made
+them wait on each landing** — backwards for the one lane that is the deliberate
+"dekh yeh". It was also silencing stops outright: a 4080 ms hold demands 4000 ms
+of stillness, the screen moved on at 3720 ms, nothing fired.
+
+See `wake-hold-curve`. Stop → her voice p50 2.66 s → 1.70 s, and 215/300 stops
+get a reaction instead of 180, with fabrication flat.
+
+It lands at 800 rather than the 260 floor for a reason worth keeping: a show
+wake may only ride behind a frame captured while the screen was HELD, and a
+still-settling screen has moving cells, so it is not held. That was checked
+directly down to a 120 ms hold — the picture she answered on was captured after
+the arrest every time, minimum lead 120 ms. But the margin is one detect tick,
+and replayed sessions settle in one tick where a real fling does not.
+
+`scene.ts` and `SceneReader.java` are twins; the constant is measured in the
+TypeScript harness, so both move together or the Android lane silently keeps the
+old behaviour.
+
+**Reverses if:** fabrication rises on the landing lane, or she speaks during
+flick-storm glances. If she is merely heard getting chatty while browsing, 3000
+is the conservative fallback and buys about half the win.
+
+---
+
+## `relational-state` — the build target is the relational-state layer; Meera is instance one (2026-08-13)
+
+The owner's decision, made explicitly after reviewing the evidence: Vyakti is a
+relational-intelligence lab. The falsifiable claim the company rests on:
+
+**An AI person's identity and relationship can be made to survive replacement
+of the model underneath her.** Today that claim is FALSE, and measured false —
+`charm-grok` (38–2 on a byte-identical prompt) and `realtime-azure` (41–53
+words/turn against her 20.5) both show the model leaking straight through the
+persona. The prompt sets a ceiling; the model decides how close you get.
+Closing that gap IS the company.
+
+North star, two numbers: **migration fidelity** (users who cannot tell the
+model changed) × **relationship retention** (D30/D180 still talking to her).
+
+Sequencing, decided by the owner against my users-first recommendation
+(recorded so the choice reads as deliberate): deep research → full
+relational-state build → swap test → users. Existing code has no seniority —
+each component gets an explicit keep/lift/rebuild verdict during research, and
+anything replaced is logged rather than deleted.
+
+Constraints that survive the rebuild regardless: the safety invariants (crisis
+protocol, never-deny-AI, NEVER MANIPULATE, honest forget), `prompt-position`,
+`recited-prompt`, `silent-truncation`, and the swap test runs on a CONSENTED
+cohort with debrief — covert emotional experiments on attached users are what
+regulators are probing, and trust-as-moat cannot coexist with them.
+
+**Reverses if:** the swap test, run after the full architecture, still shows
+high detection — identity cannot be lifted above the model at acceptable cost
+and latency — or field evidence shows retention is uncorrelated with
+relational depth. Either result would be a finding worth the company knowing,
+which is what makes this a lab and not a bet.
+
+---
+
+## `spec-c-minimal` — the relational-state architecture is C-minimal plus grafts (2026-08-13)
+
+Phase B: four architectures with deliberately different priors (graph-first,
+event-sourcing, minimal-diff, multimodal-first), judged by three adversarial
+lenses, 12 judgments. **C-minimal won (150.5 / A 144.5 / D 138 / B 137)** —
+extend the repo's one proven portability mechanism (authored state +
+deterministic retrieval + structural guarantees) into the full relational
+layer, rather than importing an architecture the team cannot operate.
+
+The synthesis is `docs/SPEC.md` (14 sections; proposals preserved in
+`docs/research/design/`). C's four fatal flaws are fixed by name in §0.2, and
+the best ideas of the losers are grafted, most importantly: episodes as
+citation ground truth with a four-layer enforcement ladder (from B),
+two-mechanism truth maintenance — invalidate for belief change, hard-delete
+for forget (from A), and the WE-store replay + sham-arm-as-relabel (from D).
+
+Load-bearing properties: core 40k + tail 24k = SYSTEM_MAX exactly, asserted
+in CI; every file in Phase C has exactly one owning workstream (§13 — the
+collision contract, learned from two agents editing liveCall.ts); Phase C's
+definition of done is the D-battery flagging all three archived bake-offs
+before any live verdict is trusted (§14). The known-bad corpus is archived in
+`evals/archives/` — it is the validity gate for the entire swap-test claim.
+
+**Reverses if:** D2 fails its dual reversal (<2pp movement across 3
+consecutive milestones OR <10pp total with zero adapters in the cost
+envelope) — in which case the claim narrows to gate-and-adapter plus
+migration-UX on the same engine, and the consented cohort does not run on the
+strong claim; or the citation law starves consolidation past its
+pre-registered response ladder.
+
+---
+
+## `multiparty-direction` — the relational OS extends to shared memory across a group (2026-08-13)
+
+The owner's direction: one AI as a **common friend to a group** — couple,
+family, friend circle. Each member talks to her 1:1; she knows each person
+deeply; she can reference one person to another the way a mutual friend does;
+and she participates in the group's shared space as well. Distribution begins
+on WhatsApp groups/communities, migrating users to the app later. The 1:1
+relational OS remains the foundation and ships first — the group layer is what
+it must be shaped to support.
+
+**The research core this adds — and the breakthrough candidate:** disclosure
+control. What may she tell A about B? A mutual friend's entire value sits in
+judged disclosure — knowing what was told in confidence, what is safe to
+relay, what to actively bridge ("arre, B was just talking about that"). Done
+wrong it is not a bug, it is a betrayal engine. Provenance-gated disclosure
+(every fact already carries citations to episodes; episodes carry WHO was
+present) is the mechanism the schema already half-supports: vy_person is
+separate from devices, episodes are participant-scoped, and the WE-store is
+dyadic by construction.
+
+Sequencing unchanged by the owner's own words: crack the relational OS first,
+then per-use-case personas for WhatsApp and in-app.
+
+**Reverses if:** the WhatsApp platform track shows bots in user groups are
+infeasible or ban-bait under the Business API (then distribution pivots to
+app-first or another surface, the group architecture unchanged); or disclosure
+control cannot be made safe enough to demo (then the group layer waits and 1:1
+ships alone — a common friend who leaks is worse than no common friend).
+
+---
+
+## `group-distribution` — WhatsApp existing groups are out; business-created groups first, Telegram validated fallback (2026-08-13)
+
+The whatsapp-platform track fired half of `multiparty-direction`'s reversal
+condition: the Cloud API's group messaging (Oct 2025) works **only for groups
+the business itself creates** — joining a group users already have is
+infeasible without unofficial-client ban risk, and iMessage is out entirely.
+
+The product shape survives with one UX inversion: **she creates the group and
+your people join it**, rather than being added to yours. That stays on
+WhatsApp, where the users are. **Telegram supports the original shape natively,
+free, today** and is the validated fallback if the invert-the-invite flow
+tests badly.
+
+**Reverses if:** the business-created-group flow shows unacceptable joining
+friction with real groups, or WhatsApp policy moves against companion bots —
+then Telegram-first, same architecture unchanged.
+
+## `structural-disclosure` — group privacy is a retrieval property, not a persona rule (2026-08-13)
+
+Two laws for the group layer, from `disclosure-leak-rates` and the triadic
+track:
+
+1. **Person B's private material never enters person A's context.** Exclusion
+   happens at retrieval time, structurally — the disclosure ACL is computed
+   from the participants of a fact's cited episodes (one join over machinery
+   that already exists). What the model never sees, it cannot leak; everything
+   else measured leaves 9–90% residual.
+2. **Disclosure permission is negotiated with the discloser, never inferred.**
+   Petronio's boundary-turbulence rule, and the direct falsification of the
+   obvious design instinct ("she can judge what's safe to share"). She may
+   ASK A whether B can know; she may never decide it alone. A 2026 BYU/IFS
+   couples study (n>2,000) measures the harm of the alternative.
+
+**Reverses if:** a future measured system shows near-zero behavioral leakage
+at n≥300 across the ConfAIde/PiSAs axes — until then, structure only.
+
+---
+
+## `phase-c-complete` — the relational engine exists and its battery can say no (2026-08-15)
+
+Phase C closed with §14 met: eight workstreams (eval, schema, safety,
+compiler, consolidate, relstate, integrate, router, battery), each behind its
+own gate, ~2 days of fleet work. The load-bearing properties, all proven not
+promised: byte-identity with no relational data (83/83), forget reaches every
+derived row including taste candidates, citations are DB-enforced, pull-only
+holds 0/300, the D0 battery flags all three known-bad archives and passes a
+true sham. Residual: compile.manifest telemetry (ticketed, Phase D prep).
+
+**Phase D (the swap test) is now runnable and priced:** a powered D2 run is
+$2.78/comparison — ≈$834 for n=300 both-orders two-judges against one
+candidate. The real vision-lane gate run (grok, needs the retuned-directive
+measurement) is the natural first candidate. **Reverses nothing** — this node
+records completion; the program's reversal conditions live on
+relational-state and spec-c-minimal.
+
+---
+
+## `adult-default` — unverified maps to adult gates until launch (2026-08-15)
+
+The owner's decision, in their own words: the product is 18+, its only
+current users are known adults (the owner is 24), and "we will solve this
+when we make it live in some other way." So `gatesFor("unverified")` returns
+adult gates for the pre-launch period. The minor tier's frozen configuration,
+the clock card, and every structural piece stay intact and tested — one
+mapping flipped, nothing dismantled.
+
+**Reverses at public launch, non-negotiably:** the safety-reg research is
+unambiguous that age-tiering is converging on mandatory (FTC 6(b), state
+bills, China's rules), so `age-tier-cliff` stays OPEN as the launch-blocking
+item rather than being closed by this decision.
+
+---
+
+## `d2-on-credits` — the swap test runs on the Azure grant, not cash (2026-08-15)
+
+The owner has no cash; the $834 D2 pricing assumed OpenRouter-billed judges
+(claude-opus-4.8 + gemini-3.5-flash-lite — the measured $2.78/comparison).
+Restructured to ride the $5k Azure grant instead:
+
+- **Judge family 1: DeepSeek-V4-Flash** — already deployed on the resource,
+  Azure-billed, credits-eligible, and family-distinct from both arms.
+- **Judge family 2: an Azure OpenAI chat deployment** (one owner click in
+  Foundry, same flow as previous deployments) — first-party billed, eligible.
+  Anthropic judges are structurally unavailable on credits (`credits-partner`:
+  excluded outright), and Gemini does not exist on Azure.
+- **Candidate-arm generation on Azure** (credits); incumbent-arm generation on
+  the free Gemini daily pool with OpenRouter overflow — the only cash residue,
+  est. $0–30.
+- **Validation before spending the full n=300:** new judges must clear the
+  ≥80% agreement bar (SPEC §10-Q5) against the ARCHIVED blind verdicts in
+  evals/archives/ — a cheap credits-billed backtest. Trading judge pedigree
+  for free money is only sound if the trade is measured first.
+
+Net: ~$800-equivalent grant burn from $5k (which also funds extraction,
+backfill, drift — comfortable), ~$0–30 cash.
+
+**Reverses if:** the credit-billed judges fail the 80% agreement backtest —
+then one premium judge family is paid in cash and the run costs ~$400, not
+$834, since only one family needs buying.
+
+---
+
+## `swap-prereg-1` — the first swap run is pre-registered: terra vs incumbent, one judge family (2026-08-15)
+
+`docs/SWAP-TEST-PREREG.md` freezes run 1 of the offline battery: candidate
+gpt-5.6-terra (Azure, credits) vs incumbent google/gemini-3.6-flash, chat
+lane only, gates D1→D5 in order with the 10 pp margins and n≥300 from the
+protocol. The commit introducing that file is the timestamp; later edits are
+amendments and must say so.
+
+Two judgment calls made here rather than in the protocol:
+
+- **One judge family, not two** — a pre-registered deviation. The two-judge
+  rule guards same-family affinity (measured once: grok-4.3, 16× own-family
+  favoritism). The anthropic judge family is disjoint from BOTH arms
+  (google incumbent, openai candidate), so that failure mode has no path in
+  this pairing, and the second ~$400 family would buy protection against a
+  confound this run cannot express. Does not carry to any run where an arm
+  IS anthropic-family.
+- **Terra's judge failure (54.2%) does not taint its candidacy** — judging
+  competence and being-judged are different roles; the battery exists
+  precisely to score candidates that have proven nothing.
+
+Spend: generation + D1 on credits now; judged gates wait for owner approval
+of the single ~$400 family (the `d2-on-credits` reversal, already fired).
+
+**Reverses if:** WS-CANDGEN finds the archives cannot supply ≥2,000
+byte-identical served prompts (then the prereg is amended, committed, before
+any run), or the owner declines the cash (then the run stops at D1 and says
+only what deterministic axes can say).
+
+---
+
+## `swap-prereg-amend-1` — archive replay is dead; paired fresh generation through the real compiler (2026-08-15)
+
+`swap-prereg-1`'s named reversal condition fired within hours, before any
+run: WS-CANDGEN measured the archives and found NO stored served prompts at
+all (charm-grok/charm-luna keep `{user, reply, usage}` plus one shared
+persona string; realtime-azure has no chat-lane data), a 288-distinct-turn
+ceiling, byte-identical count zero. The bake-off rigs were ad-hoc dialects
+that never touched src/engine/compiler.ts.
+
+Amendment 1 (in docs/SWAP-TEST-PREREG.md, committed before any confirmatory
+data): both arms are generated fresh from ≥2,000 distinct contexts compiled
+by the REAL engine, same bytes to both models — byte-identity across arms by
+construction, which is the identity the comparison needs. Strictly stronger:
+the claim under test is the relational engine's identity-carrying, and now
+the engine itself compiles the test. Costs the incumbent arm's generation
+(free Gemini daily pool, paced so production never starves; OpenRouter
+overflow ~$0–30 cash, already priced).
+
+Kept from WS-CANDGEN regardless: the terra client with quirks baked in,
+resumability, the smoke proof (25/25 non-empty, words/turn median 19.0 —
+in-band), and the projection method (~21.6M tokens/arm, credits).
+
+**Reverses if:** the compiler-driven corpus cannot reach 2,000 distinct
+(stimulus, compiled-state) pairs without repeat-sampling collapse — then the
+run reports at the n it honestly has, labeled as such, and D1-only claims
+are scoped to that n.
+
+---
+
+## `judge-cash-approved` — the owner approves the ~$400 premium judge (2026-08-15)
+
+Verbatim: "yes approved for the 400$ judge, use it and continue". The
+d2-on-credits reversal is now funded: one premium judge family in cash.
+Qualification order: backtest BOTH anthropic/claude-opus-5 and
+anthropic/claude-opus-4.8 via OpenRouter (~$1 each at the live $5/M-in
+$25/M-out rate, fetched 2026-08-15 from openrouter.ai/api/v1/models) against
+the archived blind verdicts, pick the best that clears 80%. Note the
+epistemics honestly: the archived ground truth WAS produced by opus-4.8, so
+its own backtest is test-retest reliability (self-agreement across time and
+sampling), while opus-5's is a real cross-model agreement measure. Either
+clearing 80% is informative — fab-noise-floor showed 13.6pp spread on
+byte-identical input, so even self-agreement at 80%+ is not a given.
+
+## `beyond-meera` — the research layer must be product-agnostic (owner directive, 2026-08-15)
+
+Verbatim: "we need to create something which will enable us to do more
+things using it and we wont be just sticking to meera only but the
+fundamental research we are doning should be scalable and flexible for other
+usecases as well. and thats why i'm approving 400$". This was already the
+thesis (graph: "Meera is instance one") — now it is a funded directive with
+teeth: infrastructure built for the swap test (judge qualification, battery
+runners, corpus compiler, gate machinery) must not hardcode Meera
+specifics where a parameter would do. Not a rewrite mandate — an audit lens
+for every new piece and a generalization pass where it is cheap.
+
+**Reverses if:** generalization measurably costs Meera quality or speed
+(the standing never-trade-away rule outranks it) — then the specific
+generalization is dropped and the conflict logged here.
+
+---
+
+## `generalization-audit` — the beyond-meera map exists; two structural items named (2026-08-15)
+
+Full map in docs/GENERALIZATION-AUDIT.md. The short version that should
+survive compaction: the router/gate machinery and the vy_ schema are already
+person-generic (a second AI person is config + fixtures away); the compiler
+is one static persona import away from a seam; the battery mechanism is
+universal but its rubrics and word lists name Meera and Hinglish. The two
+STRUCTURAL items — where reuse is real work, not string edits — are (1) the
+Hindi-specific relational-health dimensions (tu/tum/aap honorific CHECK,
+code-switch-under-stress, and their derivation code), and (2) the legacy
+meera_log layer the citation chain anchors to. No rewrite is scheduled by
+this entry; it prices future ones.
+
+**Reverses if:** a second-persona build finds the map materially wrong —
+then the audit is re-run and this entry superseded.
+
+---
+
+## `judge-grant-only` — the $400 is grant burn, not cash; the owner said so twice (2026-08-15)
+
+Correction of `judge-cash-approved`, in the owner's words: "why that 450$ we
+cant use from openrouter only from the azure/foundery 5k$ grant.!!" The
+approval was always ~$400-equivalent FROM THE GRANT. No further cash spends;
+the ~$1.80 OpenRouter backtest fragment is sunk.
+
+Re-verified 2026-08-15 with sources, because it was load-bearing: Claude IS
+on Microsoft Foundry now (GA 2026-06-29, Opus 4.8 + Haiku 4.5 via Messages
+API) but is **Marketplace/CCU-billed and NOT eligible for Microsoft for
+Startups credits** — Microsoft Q&A threads and a March 2026 Register story
+document the exact trap: credit balance untouched while the card on file is
+silently charged. `credits-partner` stands confirmed. **Do not deploy Claude
+on this Foundry resource.**
+
+Revised qualification plan (bar unchanged, ≥80% vs archived verdicts):
+backtest the premium "sold directly by Azure" models — credits-billing class
+evidenced by grok/DeepSeek-Flash on this resource:
+
+- **Family-disjoint from both arms** (preferred, prereg logic intact):
+  DeepSeek-V4-Pro, Mistral-Large-3, command-a-plus-05-2026 (Cohere),
+  Llama-4-Maverick.
+- **gpt-5.6-sol** (frontier reasoning) as the premium fallback — shares
+  the openai family with candidate terra AND with charm-luna's candidate,
+  so its charm-luna backtest cell directly measures its own-family
+  favoritism the same way grok-4.3's did (16×, caught). Qualifies only with
+  that bias measured and disclosed; prereg amendment required if used.
+
+Owner clicks needed: deploy the five above in Foundry (same flow as
+previous deployments). Backtests cost pennies of credits each.
+
+**Reverses if:** every credits-billable premium family fails the 80% bar —
+then the honest options are a held-out-validated rubric adaptation (overfit
+risk pre-registered) or the D-battery reporting deterministic axes only,
+and the owner decides.
+
+---
+
+## `relational-wedge` — the strategy re-rank: own the relationship layer, wedge with the shared friend (owner decision, 2026-08-15)
+
+Owner approved all four recommendations verbatim ("okay lets do 1,2,3,4
+all"), with build order and constraints in their words: "1st we need to
+build to a level that users can instantly sense the value and love the
+product", integrations (Discord/Telegram/WhatsApp) are for distribution
+after the product is loveable, "our internal structure and system should be
+amazing", more-than-text functionality comes later, and the swap run
+proceeds capped: "only use the 400-500 credits only and create really good
+evals that we could actually publish and a paper that we could actually
+publish and use the foundery grant for this only."
+
+The re-rank (supersedes emphasis, not work):
+
+1. **"Any model → same personality" is dead as a product claim.** Our own
+   instrument killed it (terra-arm-2304: model sets the ceiling). The swap
+   machinery is now internal QA, insurance, drift defense, and a
+   PUBLICATION — not the roadmap's center.
+2. **The durable asset is the relational state layer** — model-complement,
+   not model-substitute: citations, honest forget, rel-state, India schema,
+   multiparty. Gets MORE valuable with continual learning, near-zero
+   tokens, faster models (labs' learning lives in their weights:
+   unexportable, unauditable, un-deletable — we are the system of record
+   that feeds any brain).
+3. **The wedge: multiparty shared-memory companion** (couple/group/family
+   common friend), Telegram-first per the WhatsApp verdict. Novel
+   (structural-disclosure research done), Indian (group-centric), and
+   self-distributing (groups invite; groups don't churn like individuals).
+4. **Business model: the group is the paying unit** — amortizes the heavy-
+   user cost problem (₹2,260/mo heavy user vs pooled willingness-to-pay).
+   B2B (customer-memory for Indian SMBs) is logged as expansion, not now.
+5. **Swap run 1 continues under a hard cap** (~$400–500 grant-equivalent,
+   prefer Foundry; sol-when-quota-clears is the preferred judge, AWS
+   Bedrock the fallback inside the same cap) and its deliverable is now
+   twofold: the gate verdict AND a publishable paper + releasable eval
+   suite. Two papers identified in the logged data: (A) identity-ceiling
+   under byte-identical relational context; (B) LLM-judge unreliability on
+   code-switched affective register (six-judge failure corpus is already
+   data-complete).
+6. **Meera stays instance one** — register perfected on the best available
+   model, not averaged across bad ones.
+
+**Reverses if:** the multiparty pilot shows groups do NOT retain better
+than 1:1 (the wedge's core assumption), or a lab ships cross-person shared
+memory with real privacy walls (the "labs can't build this" premise), or
+the adapter loop cheaply lifts arbitrary models into register-band (which
+would resurrect swap-as-product).
+
+---
+
+## `multiparty-v1-design` — the shared-friend design is judged and accepted (2026-08-15)
+
+docs/design/PROPOSAL-MULTIPARTY-V1.md (WS-MPDESIGN, coordinator-reviewed).
+The three load-bearing calls, accepted:
+
+1. **Disclosure defaults to the room, not the person.** Value flows
+   room→room and room→your-own-DM (recipient was present for every cited
+   episode — zero consent, zero judgment needed). DM→room needs one
+   explicit cited grant; DM→DM and cross-room are DISABLED in v1, not
+   defaulted off. Privacy is one numbered WHERE predicate before rank,
+   never a prompt instruction.
+2. **Multi-owner forget = withdraw, not delete**: drop your participant
+   row + your authored turns; the ACL is a live join so no derived
+   cascade; hard-delete when the last participant leaves. PERSON_TABLES
+   gains keys[] + a shared-row spec (also fixes the room-rows-outlive-
+   author wipe hole before it can exist).
+3. **Group episodes are state-inert in v1** (recall-eligible; no
+   rel-state/taste/pattern writes) — whether group register predicts 1:1
+   register is unmeasured, and an unmeasured channel does not get to move
+   the state layer the shipped product depends on.
+
+Coordinator rulings on its open questions: departed member's material
+stays retrievable for co-participants and loses only proactive bridge
+eligibility (accepted as v1 default; owner may overrule). ≤6 members
+(roster budget). Telegram privacy mode stays ON with per-room admin
+promotion as the consent artifact.
+
+Corrections it forced upstream, applied: the "T8-multiparty slot" premise
+was a propagated error (SPEC's T8 is taste.rows; the 2000-char intent now
+lives as mp.roster 900 + mp.bridge 1100 after T6); the MultiLIGHT
+silence-step attribution in measurements.md is amended to an engineering
+bet, per the research's own earlier correction.
+
+Build order: Gate 0 (offline prompt-vs-SQL fixture A/B, 0 ACL violations
+at n≥300) blocks everything; migration 008 lands in three parts; build
+starts AFTER WS-FELT lands (api/memory.js single-owner law). Pilot: "Ten
+Days, Three Rooms" on the owner's friend groups, within-subject retention.
+
+**Reverses if:** Gate 0 cannot reach 0 ACL violations structurally, or the
+pilot shows rooms do not out-retain 1:1 (the wedge's core bet, also
+relational-wedge's own reversal).
+
+---
+
+## `paper-submission-plan` — JUDGe 2026 (NeurIPS) by Aug 29; the paper is drafted around its own refutations (2026-08-18)
+
+The draft is arXiv-submittable modulo owner inputs. Title: "It's Not the
+Code-Switching: Six Frontier LLM Judges Fail a Pre-Registered
+Qualification Bar in Hinglish and in English Alike." The paper's spine is
+its two self-retractions (the favoritism claim killed by a between-judge
+control; the code-switching mechanism killed by the translation control) —
+presented as the paper's best evidence for its own thesis, since both were
+reasonable readings and both were wrong. A wording law is enforced in-doc:
+"fails on code-switched affective register" may not appear as a claim.
+
+Venue plan (live-scanned 2026-08-18): arXiv cs.CL → **JUDGe 2026 @
+NeurIPS, deadline 2026-08-29 AoE, non-archival, 6pp** (the workshop's own
+topic list includes positional bias, construct validity, cross-lingual
+reliability — four direct hits) → R3 human annotation + R2 per-axis →
+NAACL 2027 Findings (2026-10-12) → CALCS 2027 re-scan in October (no 2026
+edition exists; llm-as-a-judge.github.io is a paper list, not a venue —
+corrected from the earlier scan).
+
+Before posting, mechanical: de-identification checklist §13.4 must
+actually RUN against a built release bundle (D6: the r4 artifacts contain
+full transcripts and join the strip list), pre-registration commit hashes
+inserted, novelty re-survey. Owner-blocking: author names/affiliation,
+R3 annotation decision (owner + one native rater, ~2h, upgrades venue
+tier), license sign-off (Apache-2.0 / CC BY 4.0), optional ~$5 R1.
+
+**Reverses if:** JUDGe's non-archival status or dates change on re-check
+during submission week, or R3 produces human verdicts that disagree with
+the archived ground truth enough to change a headline number — in which
+case the paper reports that too (it would be the third self-correction,
+and the strongest).
+
+---
+
+## `papers-to-eight` — owner funds the upgrade path; key raised to $25 (2026-08-18)
+
+Verbatim: "ive increased the limit to 25$ for api and make both the paper
+really good and atleast 8/10. and keep working on all the things that we
+planned." Key verified at $25 limit, $4.86 remaining at authorization.
+Spend order set by the papers directive: R1 opus test-retest first (~$2 —
+the ground truth's own noise bound, gap G5), then the incumbent arm eats
+the remainder via --allow-cash (the $0-30 OpenRouter residue line
+d2-on-credits already priced and accepted), pausing when the key dries;
+free-pool daily tranches remain the backstop. R2 per-axis decomposition
+runs in parallel on Azure credits (gap G8). Multiparty foundation build
+(Gate 0 + migration 008) launched now that WS-FELT landed. Human
+annotation (R3) stays owner-deferred — logged as THE remaining 8/10
+blocker for the Findings version, not the workshop version.
+
+## `self-layer` — growth, texture, untold life and noticing ship as tables, not as claims (2026-08-18)
+
+Phase E made the relational OS multi-tenant. Phase E2 makes what it stores
+worth being a tenant of. The owner's list — emotions, vibe, personality,
+growth, mood, cultural, attitude, behaviour, ego, sense of self, experience,
+taste, style, preferences, observation — was taken literally, mapped against
+what already existed, and only the genuinely absent items built.
+
+Most of the list already existed. Four things did not, and one thing on it was
+a live bug rather than a gap:
+
+1. **growth** — `vy_self_arc`, ≥3 citations spanning ≥42 days as CHECK
+   constraints, non-affective by construction. This is the one that had to be
+   argued rather than built: `inner.ts` G5 forbids an accumulating sad period,
+   so "add growth" reads as "add the thing G5 forbids". It is not, and the
+   distinction holds on every axis that mattered — a feeling fused to its
+   cause versus a claim about change, nine hours versus months,
+   retires-once-voiced versus superseded, serviceable by the user versus
+   nothing to fix, and the one the build added: an arc is the only self-state
+   whose cause CANNOT fall out of context, because the cause is a foreign key
+   rather than a sentence.
+2. **experience** — `vy_agent_life` + `vy_agent_life_told`. Fixes
+   `life-per-person`: her improvised life was locked against contradiction per
+   LISTENER, so two users could be told two contradictory versions of her
+   flatmate. Agent-scoping the life fixes it; the told-ledger is what makes it
+   feel human, rendered as an anti-join so she never re-narrates and can say
+   "I didn't tell you na" to someone who has not heard it.
+3. **vibe/style** — `vy_rel_texture`, derived by counting, rendered as coarse
+   bands, gated behind a 40-turn floor.
+4. **observation** — `vy_observation` at ONE citation, distinct from
+   `vy_pattern` because a pattern generalizes and an observation recalls.
+   Measured, the pattern path needs three calendar days and three nightly
+   passes before anything is usable.
+
+**Deliberately NOT built, and each for a measured reason:** an accumulating
+mood (G5/G8 — the value people imagine is already delivered by the thread, the
+failure it invites is not); an ego store (folded into taste and the arc, since
+a third home for her self-concept guarantees drift); model-generated life
+beats (G7's logic one step worse — a life she improvises has DATES to
+contradict); any UI for interior state (G4); push-based memory (the escapes
+stay query-matched T5 and user-deixis T6); a new appended-last rule (T10 stays
+capped at two — position is a scarce resource).
+
+**Two columns ship deliberately EMPTY**, which is the part most likely to be
+"fixed" by someone who does not read this: `vy_rel_texture.avoid` and
+`.nickname`. Every candidate signal for `avoid` was checked and rejected —
+most sharply, reading `meera_forget` would resurrect the exact term the user
+deleted, as an avoid topic. `nickname` already has a home in `vy_phrase` with
+an origin episode, and a second store is the `life-per-person` shape again.
+Both renderers are complete and fail closed so an owner-review writer can fill
+them later with no code change.
+
+**Governance, easy to break by accident:** SPEC §5 marks relationship stance,
+warmth and felt familiarity NOT CLAIMED — "hypothesis, pre-registered not
+asserted". This phase adds five tables and does NOT upgrade that. Growth,
+texture and untold life are hypotheses with tables and named reversal
+conditions, not evidence that identity survives better.
+
+Budget: TAIL 21,200 of 24,000, headroom 2,800, asserted by the manifest's own
+checker. The three new blocks take drop priorities 1-3 — first shed under
+pressure, ahead of everything Phase C proved it needs.
+
+**Reverses if:** the arc renders as self-narration in judged runs (a person
+who describes her own growth is a person nobody believes — then it becomes a
+retrieval bias with no slot); untold-life rendering measurably increases her
+self-initiated talk (G2's boundary); texture bands move judged register scores
+at all (texture varies rapport, not register, and the register is the
+product); or single-citation observations raise recall fabrication above the
+`fab-noise-floor`, in which case the ≥2 bar was load-bearing for accuracy and
+not merely for generalization.
+
+---
+
+## `memory-field-survey` — three adopts from the frontier, and what we will not copy (2026-08-18)
+
+Owner directive: *"why dont we learn from graphiti, letta, mem0 and other
+frontier memory system (specially opensource) and get the best from them and
+implement it with our use case ... with no compromises of any kind."*
+
+`docs/research/MEMORY-FIELD-SURVEY.md` (1,090 lines) surveys Graphiti/Zep,
+Letta/MemGPT, Mem0, Cognee, A-MEM, HippoRAG(2), LangMem, MemoryBank and
+Generative Agents, each with an ADOPT / ADAPT / REJECT call against our actual
+tables, plus LoCoMo and LongMemEval scrutinised as targets. Raw notes and the
+source ledger in `-RAW.md`.
+
+**Three adopts, in priority order.**
+
+1. **Fix forget's MATCHING layer.** Our forget *propagation* is the strongest
+   in the field — hard delete reaching every derived row — but it only ever
+   fires on what the matcher selects, and the matcher is **purely lexical**:
+   `api/memory.js` builds a regex per stored term and tests it against a node's
+   name and summary. Coordinator-verified at `api/memory.js:782-789`. We are
+   Hinglish-first, so "my ex" / "woh ladki" / "us waali" are the same referent
+   restated across languages, and none of them match a term stored as a name.
+   The fix is an LLM hook at **mutation** time — never at recall, which L2
+   forbids outright — expanding a forget request into variant rows in
+   `meera_forget`, a table recall never reads and no prompt ever sees. **No
+   schema change.** Failure posture: fail the RECEIPT, never under-delete.
+2. **One nullable column makes us fully bi-temporal.** Graphiti's edges carry
+   four timestamps; we carry three. The missing one is `expired_at` — the
+   transaction time at which a belief changed. It is recoverable through
+   `superseded_by` → successor `created_at`, and **not recoverable at all**
+   when a fact is invalidated with no successor, which our schema permits
+   because `t_invalid` and `superseded_by` are independent columns.
+   Coordinator-verified: legal today, and **0 such rows exist yet** — so the
+   gap is latent rather than realised, which is the cheapest possible moment to
+   close it.
+3. **Make the four recall paths compete, and give facts one hop.** We run four
+   retrieval paths concurrently and then CONCATENATE them into labelled blocks,
+   so T5's 6,000 chars are spent by arrival order rather than by evidence.
+   Graphiti fuses with reciprocal rank before truncating. Separately, we never
+   traverse `vy_fact.citations` — we have a bipartite fact↔episode graph with a
+   GIN index and the only one-hop expansion we do walks the LEGACY
+   `meera_edges` instead.
+
+**What the field does NOT have, three of four claims verified.** Forget
+propagation as a field gap is independently corroborated (Graphiti's
+`remove_episode` deletes only edges where the episode is first in the list;
+Letta's MemFS documents deleted files as recoverable). Disclosure-as-predicate
+stands, with two coarse precedents named — Graphiti `group_id` and Cognee
+write-scope, both tenancy rather than per-row ACL. Register state and the
+told-ledger: no prior art found. One partial exception, named honestly: a 2026
+barrier-first repair contract is our shape, arrived at independently, as a
+formalism rather than a shipped property. A fifth differentiator we had not
+claimed: the citation CHECK constraint, against an audit finding 96% of 2,050
+real memory entries were silently system-created.
+
+**Rejected as a target: LoCoMo.** 6.4% key error and a judge that accepts
+62.81% of vague-but-adjacent answers. Optimising against it would move us the
+wrong way. Mem0's headline numbers are discounted three ways, including that
+Zep beats them inside their own comparison table, and both independent audits
+of Mem0 are flagged as published by competitors.
+
+**Embedding-first retrieval stays rejected**, on three grounds the benchmarks
+cannot see: our corpora are 10⁰–10³ rows per dyad at p50 40 ms, so recall@k is
+not the binding constraint; the benchmark judges reward adjacency; and pull-only
+*inverts the sign* of what those benchmarks measure. HippoRAG 2's gain over a
+fair baseline is real but modest (59.8 vs 57.0 F1).
+
+**Reverses if:** the forget-matcher rate we measure ourselves does not resemble
+the published one (the paper is one author on one adversarial surface — the
+mechanism is adopted, the numbers are not); or a fusion arm measurably worsens
+T5 quality, in which case concatenation was load-bearing for the
+matched-vs-background labelling and the labels matter more than the ranking.
+
+---
+
+## `speech-stack` — keep the incumbent, buy an instrument, and stop trusting the pitch anchor (2026-08-19)
+
+The owner sent a PhysicsWallah engineering article on code-mixed Hindi TTS/STT
+and asked for "at least 10X better tech than this in terms of performance,
+quality, etc." `docs/research/SPEECH-STACK.md` answers it. The article itself
+is summarised in `MEMORY-FIELD-SURVEY`-style detail there; what follows is what
+we decided.
+
+**Their pipeline solves a problem our primary lane does not have.** They
+transliterate romanised Hindi to Devanagari because a text-fed TTS engine
+otherwise reads it as English. Our primary voice is Gemini Live — speech to
+speech, native audio, **no text-to-speech step on the critical path**. There is
+nothing to transliterate. `api/speech.js` is the fallback lane only.
+
+**We already do the equivalent, in a better place, and nobody had written it
+down.** `src/voice/liveCall.ts:2465` pins `languageCode: "hi-IN"` on the live
+session, with a comment that dropping it "gives up the hi-IN phoneme handling
+her Hinglish depends on". That is the live-lane analogue of their front end and
+it is strictly better: no round trip, no added latency, no LID errors. The
+caveat is that the A/B behind that comment measured pitch range and pause rate,
+**not pronunciation** — so the belief is plausible and unproven.
+
+**Decisions.**
+1. **Do not build a transliteration front end.** We cannot buy theirs (only the
+   LID stage is released); the IndicXlit fallback is ~90%, i.e. one word in ten
+   wrong, in front of our weakest lane; and it adds a silent-corruption path to
+   the lane with the least streaming headroom. Cost would be ~75–160 ms
+   end-to-end, which is survivable — the reason is quality, not latency.
+2. **`azure-tts` decides it anyway.** Pronunciation correctness and accent
+   identity are different properties and only the second decides whether she is
+   her. A front end operates entirely on the first. It could take us 11/15 →
+   15/15 and the owner would not be able to hear the difference — or could hear
+   it and dislike it.
+3. **The pitch anchor is broken as a filter and must stop being used as one.**
+   Our shipped lane measures 212–214 Hz; we rejected Azure at 210 Hz using a
+   266 Hz anchor. Every future voice comparison is blocked on an ear listen
+   until that is resolved. This supersedes the implicit use of Hz as a
+   screening criterion.
+4. **10× on latency is not available.** 720 ms of the 1,370 ms floor is
+   untouchable prefill. The 10× that IS available is in **variance**: target
+   p90 at or under today's p50.
+5. **Guard her voice mechanically.** Four lanes name it — the cascade TTS
+   fallback, the live session, the ack clips, and the native watch engine — and
+   two of them cannot be configured. `scripts/verify-voice.mjs` asserts all four
+   agree, wired into `verify-release`. This bug already shipped once and was
+   reported as "multiple personalities".
+
+**Two unprotected things the survey found, both now named.**
+`src/engine/persona.ts:453` instructs her to EMIT mixed-script Devanagari when
+the engine is Sarvam — load-bearing for that whole lane (Sarvam's own docs say
+romanised input significantly reduces output quality) and protected by no
+invariant. And STT is three lanes, all `en-IN`, none chosen deliberately, none
+measured, with `persona.ts:391` acting as the error-correction layer in prompt
+text.
+
+**What transfers from the article regardless.** Their central finding — the
+correct answer is in the candidate beam 99.54% of the time while top-1 is right
+92.02%, so the failure is SELECTION not generation — is exactly the shape of
+`MEMORY-FIELD-SURVEY` adopt #3, where our four retrieval paths are concatenated
+rather than ranked. Their counter-example is the guard rail: `meine` never
+appears in the beam at all, and no chooser can fix a recall failure. Their
+Unicode result is a measurement law for us: half their apparent spelling error
+was an encoding variant the engine pronounces identically, so any pronunciation
+eval must normalise before scoring. And their LLM audit kills the shortcut we
+might have taken — Gemini 3 Flash left 20.78% of Hindi words untransliterated,
+and that is the model family we run.
+
+**Reverses if:** the live lane is measured to mispronounce romanised Hinglish
+after all (TEST L1 in the survey specifies the five-arm listen, including one
+arm isolating the `hi-IN` pin) — in which case there is no text stage to fix and
+the finding is far more serious than a front end would have been; or the ear
+listen shows the incumbent voice is not defensible, which reopens the whole
+comparison on axes other than Hz.
+
+---
+
+---
+
+## `selflayer-delivery` — the self bundle ships on `op:"recall"`, beside `relstate` (2026-08-20)
+
+T11 `rel.texture`, T12 `self.arc` and T13 `life.untold` had readers in
+`compiler.ts` and no producer anywhere (`selfbundle-never-set`). The producer now
+exists and it deliberately copies the shape of the one next to it rather than
+inventing a transport: `api/memory.js` gains `fetchSelfBundle(person, agentId)`
+beside `fetchRelBundle`, calling the engine bundle's `readTexture` /
+`loadCurrentArcs` / `untoldFor` with the injected `q` — the same dependency
+injection the observation matcher already uses, and required, because those
+modules are client-bundled and cannot import `api/_db.js`. It runs concurrently
+on the shared `personPromise` and `opRecall` returns `self` on **both** return
+paths. It returns `null` when all three are empty, which is what preserves
+byte-identity for everyone with no rows.
+
+**The one place the obvious design does not work, and why.** Carrying the bundle
+out through `recallForCall`'s return value was the natural reading — that
+function already pulls `takeRelBundle` in the same continuation. It fails
+because the three call-lane compile sites (realtime pickup, cascade per-turn via
+`think()`, native watch) **do not share a call frame**, so a consume-once pull in
+the first starves the other two. The self half therefore lands in a device-keyed
+holder in `memory.ts`, written unconditionally on every ring fetch. Same fetch,
+same continuation, no second round trip, and strictly tighter than the
+`relBundleRef` beside it: an unconditional write means a bundle from an earlier
+call cannot outlive the fetch that replaced it.
+
+**Reverses if:** a measured recall-latency regression appears on the chat lane —
+the three reads are concurrent and share `personIdFor`, so the prediction is
+~0 ms against the ~165 ms warm baseline, and a real regression falsifies the
+design rather than the tuning. Also reverses, partially, when a **second agent
+ships**: `opRecall` hardcodes `MEERA_AGENT_ID`, and the day that becomes routed,
+the call-lane holder needs an agent key too or it will hand one agent's texture
+to another. That is `agent isolation` reaching a cache, and it is written here
+because a holder keyed on device alone looks correct until there are two agents.
+
+---
+
+## `one-sanitiser-two-doors` — a tag-keeping variant that wraps the core rather than forking it (2026-08-20)
+
+`spokenTextKeepingAudioTags` exists because ElevenLabs v3 is the only engine
+that *performs* `[laughs]`, and `speech.ts` routes tagged replies to it for
+exactly that reason. The plain sanitiser would delete the thing the routing
+chose that engine for.
+
+It is **not a second rule set**: it cuts the short `[audio tags]` out, runs every
+remaining segment through the same `spokenTextCore`, and puts them back. That
+shape is deliberate and it is `age-tier-never-realtime`'s lesson applied one
+level down — a second implementation is a second behaviour, and it drifts the
+moment a rule is added to only one of them.
+
+The seam is applied at **both** the prep functions and the `elevenFetch` /
+`sarvamFetch` doors, so a future caller that skips the prep function still
+cannot hand an engine raw text. `api/speech.js` is untouched: the mirrored core
+stays byte-identical.
+
+**Reverses if:** ElevenLabs stops performing tags (then there is one sanitiser
+again), or a measurement shows the punctuation absorbed next to a tag is
+audible.
